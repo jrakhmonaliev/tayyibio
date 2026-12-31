@@ -1,0 +1,715 @@
+{% extends "base.html" %}
+{% block title %}Tayyib.io — Halal Ingredient Checker{% endblock %}
+
+{% block content %}
+<section class="text-center max-w-2xl mx-auto mb-10">
+    <h1 class="text-4xl sm:text-5xl font-extrabold tracking-tight leading-[1.1] mb-4">
+        Check if it's <span style="color: var(--accent);">Halal</span> in seconds.
+    </h1>
+
+    <p class="text-base sm:text-lg leading-relaxed" style="color: var(--ink-muted);">
+        Paste an ingredient list, look up a barcode, or upload a label photo — with rulings tailored to your madhab.
+    </p>
+</section>
+
+<section class="flex flex-col items-center mb-7">
+    <div class="segment-group" id="madhab-selector" role="radiogroup" aria-label="Madhab selection"></div>
+    <p id="madhab-hint" class="text-xs mt-2.5 text-center" style="color: var(--ink-muted);"></p>
+</section>
+
+<section id="workspace-card" class="card p-5 sm:p-7 max-w-3xl mx-auto">
+    <div class="flex flex-wrap items-center justify-between gap-3 pb-5 mb-6 border-b" style="border-color: var(--border);">
+        <div class="segment-group" role="tablist">
+            <button type="button" class="segment-btn active" data-tab="text" role="tab">
+                Ingredient Text
+            </button>
+            <button type="button" class="segment-btn" data-tab="barcode" role="tab">
+                Barcode Lookup
+            </button>
+            <button type="button" class="segment-btn" data-tab="image" role="tab">
+                Label Photo
+            </button>
+        </div>
+
+        <span class="text-xs font-medium" style="color: var(--ink-faint);">No account required</span>
+    </div>
+
+    <div id="inline-error" class="hidden mb-5 px-4 py-3 rounded-xl text-sm font-medium badge-haram"></div>
+
+    <!-- Tab 1: Text -->
+    <form id="text-form" class="tab-panel space-y-5" data-panel="text">
+        <div>
+            <div class="flex items-center justify-between mb-2">
+                <label for="ingredients" class="field-label !mb-0">Ingredients List</label>
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="text-[11px]" style="color: var(--ink-faint);">Try:</span>
+                    <button
+                        type="button"
+                        class="sample-text-btn text-[11px] font-semibold px-2.5 py-1 rounded-lg border transition-colors"
+                        style="background-color: var(--surface-subtle); border-color: var(--border); color: var(--ink-muted);"
+                        data-name="Dark Chocolate Bar"
+                        data-text="Sugar, Cocoa Butter, Cocoa Mass, Milk Powder, Soy Lecithin, E471, Vanilla Extract"
+                    >Chocolate Bar</button>
+                    <button
+                        type="button"
+                        class="sample-text-btn text-[11px] font-semibold px-2.5 py-1 rounded-lg border transition-colors"
+                        style="background-color: var(--surface-subtle); border-color: var(--border); color: var(--ink-muted);"
+                        data-name="Seafood Ramen"
+                        data-text="Wheat Flour, Palm Oil, Salt, Shrimp, Squid, Garlic Powder, E330"
+                    >Seafood Ramen</button>
+                    <button
+                        type="button"
+                        class="sample-text-btn text-[11px] font-semibold px-2.5 py-1 rounded-lg border transition-colors"
+                        style="background-color: var(--surface-subtle); border-color: var(--border); color: var(--ink-muted);"
+                        data-name="Fruit Gummies"
+                        data-text="Glucose Syrup, Sugar, Pork Gelatin, Citric Acid, Carmine (E120), Carnauba Wax"
+                    >Gummy Candy</button>
+                </div>
+            </div>
+            <textarea
+                id="ingredients"
+                rows="4"
+                class="input-field resize-y min-h-[115px]"
+                placeholder="Water, Sugar, Wheat Flour, E471, Gelatin, Natural Flavouring..."
+                required
+            ></textarea>
+        </div>
+
+        <div class="grid sm:grid-cols-3 gap-4 items-end">
+            <div class="sm:col-span-2">
+                <label for="product_name" class="field-label">Product Name (Optional)</label>
+                <input
+                    id="product_name"
+                    type="text"
+                    class="input-field"
+                    placeholder="e.g. Oreo Original Cookies"
+                />
+            </div>
+            <button type="submit" class="btn-primary w-full h-[48px]" data-submit="text">
+                Analyze Ingredients
+            </button>
+        </div>
+    </form>
+
+    <!-- Tab 2: Barcode -->
+    <form id="barcode-form" class="tab-panel hidden space-y-5" data-panel="barcode">
+        <div
+            class="flex items-start gap-3 p-3.5 rounded-xl border text-xs leading-relaxed"
+            style="background-color: var(--surface-subtle); border-color: var(--border); color: var(--ink-muted);"
+        >
+            <svg class="w-4 h-4 mt-0.5 flex-shrink-0" style="color: var(--accent);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg>
+            <div>
+                <span class="font-semibold" style="color: var(--ink);">Live camera barcode scanning is mobile-only.</span>
+                On the web, enter the barcode printed beneath the lines to look up ingredients from Open Food Facts.
+            </div>
+        </div>
+
+        <div class="grid sm:grid-cols-4 gap-4 items-end">
+            <div class="sm:col-span-3">
+                <div class="flex items-center justify-between mb-2">
+                    <label for="barcode" class="field-label !mb-0">Barcode Number (EAN / UPC)</label>
+                    <div class="flex items-center gap-1.5">
+                        <span class="text-[11px]" style="color: var(--ink-faint);">Sample:</span>
+                        <button
+                            type="button"
+                            class="sample-barcode-btn text-[11px] font-mono-code font-semibold px-2.5 py-0.5 rounded-lg border"
+                            style="background-color: var(--surface-subtle); border-color: var(--border); color: var(--ink-muted);"
+                            data-code="737628064502"
+                        >737628064502</button>
+                        <button
+                            type="button"
+                            class="sample-barcode-btn text-[11px] font-mono-code font-semibold px-2.5 py-0.5 rounded-lg border"
+                            style="background-color: var(--surface-subtle); border-color: var(--border); color: var(--ink-muted);"
+                            data-code="3017620422003"
+                        >3017620422003</button>
+                    </div>
+                </div>
+                <input
+                    id="barcode"
+                    type="text"
+                    inputmode="numeric"
+                    class="input-field font-mono-code tracking-wider"
+                    placeholder="737628064502"
+                    required
+                />
+            </div>
+            <div>
+                <label for="barcode_country" class="field-label">Country (Opt.)</label>
+                <input
+                    id="barcode_country"
+                    type="text"
+                    maxlength="2"
+                    class="input-field uppercase font-mono-code"
+                    placeholder="US"
+                />
+            </div>
+        </div>
+
+        <button type="submit" class="btn-primary w-full sm:w-auto" data-submit="barcode">
+            Look Up &amp; Analyze
+        </button>
+    </form>
+
+    <!-- Tab 3: Image -->
+    <form id="image-form" class="tab-panel hidden space-y-5" data-panel="image">
+        <div
+            class="flex items-start gap-3 p-3.5 rounded-xl border text-xs leading-relaxed"
+            style="background-color: var(--surface-subtle); border-color: var(--border); color: var(--ink-muted);"
+        >
+            <svg class="w-4 h-4 mt-0.5 flex-shrink-0" style="color: var(--accent);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
+            <div>
+                <span class="font-semibold" style="color: var(--ink);">Upload a clear photo of the ingredient label.</span>
+                Direct camera capture works on phones; on desktop, drag and drop a JPG, PNG, or WebP photo.
+            </div>
+        </div>
+
+        <label
+            id="dropzone"
+            for="image-input"
+            class="block border-2 border-dashed rounded-2xl p-8 text-center cursor-pointer transition-colors"
+            style="border-color: var(--border-strong); background-color: var(--surface-subtle);"
+        >
+            <input id="image-input" type="file" accept="image/jpeg,image/png,image/webp" class="hidden" />
+            <div id="dropzone-empty">
+                <div class="w-11 h-11 rounded-xl mx-auto mb-3 flex items-center justify-center border"
+                     style="background-color: var(--surface); border-color: var(--border); color: var(--ink-muted);">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                </div>
+                <div class="font-semibold text-sm">Drop a label image here or click to browse</div>
+                <div class="text-xs mt-1" style="color: var(--ink-faint);">JPG, PNG, or WebP · up to 10MB</div>
+            </div>
+            <div id="dropzone-preview" class="hidden">
+                <img id="preview-img" src="" alt="Label preview" class="max-h-48 mx-auto rounded-xl object-contain mb-3 border" style="border-color: var(--border);" />
+                <div id="preview-name" class="text-xs font-medium" style="color: var(--ink-muted);"></div>
+            </div>
+        </label>
+
+        <div class="flex flex-wrap items-center gap-3">
+            <button type="submit" class="btn-primary" data-submit="image">
+                Extract &amp; Analyze Label
+            </button>
+            <button type="button" id="clear-image-btn" class="btn-secondary hidden">
+                Remove photo
+            </button>
+        </div>
+    </form>
+</section>
+
+<!-- Live Result Panel -->
+<section id="result-section" class="hidden max-w-3xl mx-auto mt-8 space-y-5 scroll-mt-24"></section>
+
+<!-- Reference Grid -->
+<section class="max-w-5xl mx-auto mt-14 grid lg:grid-cols-5 gap-6">
+    <div class="lg:col-span-3 card p-6">
+        <div class="flex items-center justify-between mb-4">
+            <div>
+                <h2 class="text-base font-bold">Madhab Ruling Differences</h2>
+                <p class="text-xs mt-0.5" style="color: var(--ink-muted);">Seafood &amp; key dietary distinctions across the four schools</p>
+            </div>
+            <a href="/ingredients/" class="text-xs font-semibold hover:underline" style="color: var(--accent);">Browse all →</a>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+                <thead>
+                    <tr class="border-b" style="border-color: var(--border); color: var(--ink-faint);">
+                        <th class="py-2.5 pr-3 font-semibold">Ingredient</th>
+                        <th class="py-2.5 px-2 font-semibold">Hanafi</th>
+                        <th class="py-2.5 px-2 font-semibold">Maliki</th>
+                        <th class="py-2.5 px-2 font-semibold">Shafi'i</th>
+                        <th class="py-2.5 pl-2 font-semibold">Hanbali</th>
+                    </tr>
+                </thead>
+                <tbody class="hairline-divide">
+                    <tr>
+                        <td class="py-3 pr-3 font-semibold">Shrimp / Prawns</td>
+                        <td class="py-3 px-2"><span class="px-2 py-0.5 rounded-md font-semibold badge-haram">Haram</span></td>
+                        <td class="py-3 px-2"><span class="px-2 py-0.5 rounded-md font-semibold badge-halal">Halal</span></td>
+                        <td class="py-3 px-2"><span class="px-2 py-0.5 rounded-md font-semibold badge-halal">Halal</span></td>
+                        <td class="py-3 pl-2"><span class="px-2 py-0.5 rounded-md font-semibold badge-halal">Halal</span></td>
+                    </tr>
+                    <tr>
+                        <td class="py-3 pr-3 font-semibold">Crab / Lobster</td>
+                        <td class="py-3 px-2"><span class="px-2 py-0.5 rounded-md font-semibold badge-haram">Haram</span></td>
+                        <td class="py-3 px-2"><span class="px-2 py-0.5 rounded-md font-semibold badge-haram">Haram</span></td>
+                        <td class="py-3 px-2"><span class="px-2 py-0.5 rounded-md font-semibold badge-halal">Halal</span></td>
+                        <td class="py-3 pl-2"><span class="px-2 py-0.5 rounded-md font-semibold badge-halal">Halal</span></td>
+                    </tr>
+                    <tr>
+                        <td class="py-3 pr-3 font-semibold">Shark</td>
+                        <td class="py-3 px-2"><span class="px-2 py-0.5 rounded-md font-semibold badge-haram">Haram</span></td>
+                        <td class="py-3 px-2"><span class="px-2 py-0.5 rounded-md font-semibold badge-halal">Halal</span></td>
+                        <td class="py-3 px-2"><span class="px-2 py-0.5 rounded-md font-semibold badge-halal">Halal</span></td>
+                        <td class="py-3 pl-2"><span class="px-2 py-0.5 rounded-md font-semibold badge-halal">Halal</span></td>
+                    </tr>
+                    <tr>
+                        <td class="py-3 pr-3 font-semibold">Scaled Bony Fish</td>
+                        <td class="py-3 px-2"><span class="px-2 py-0.5 rounded-md font-semibold badge-halal">Halal</span></td>
+                        <td class="py-3 px-2"><span class="px-2 py-0.5 rounded-md font-semibold badge-halal">Halal</span></td>
+                        <td class="py-3 px-2"><span class="px-2 py-0.5 rounded-md font-semibold badge-halal">Halal</span></td>
+                        <td class="py-3 pl-2"><span class="px-2 py-0.5 rounded-md font-semibold badge-halal">Halal</span></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="lg:col-span-2 card p-6">
+        <div class="flex items-center justify-between mb-4">
+            <h2 class="text-base font-bold">Recent Checks</h2>
+            <span class="text-xs" style="color: var(--ink-faint);">Latest lookups</span>
+        </div>
+
+        <div id="recent-list" class="space-y-2.5">
+            {% for item in recent %}
+            <a
+                href="/result/{{ item.id }}/"
+                class="flex items-center justify-between gap-3 p-3 rounded-xl border transition-colors"
+                style="background-color: var(--surface-subtle); border-color: var(--border);"
+            >
+                <div class="min-w-0">
+                    <div class="text-sm font-semibold truncate">{{ item.product_name|default:"Ingredient Check" }}</div>
+                    <div class="text-[11px] uppercase tracking-wide" style="color: var(--ink-faint);">
+                        {{ item.madhab }}{% if item.ai_used %} · AI{% endif %}
+                    </div>
+                </div>
+                <span class="px-2.5 py-0.5 rounded-lg text-[11px] font-bold uppercase flex-shrink-0 {% if item.overall_status == 'halal' %}badge-halal{% elif item.overall_status == 'haram' %}badge-haram{% else %}badge-questionable{% endif %}">
+                    {{ item.overall_status }}
+                </span>
+            </a>
+            {% empty %}
+            <div class="text-xs py-8 text-center" style="color: var(--ink-faint);">
+                Run your first check above — results will appear here.
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const MADHABS = [
+    { id: "hanafi", label: "Hanafi", hint: "Hanafi: only scaled bony fish are halal; shellfish and shark are haram." },
+    { id: "maliki", label: "Maliki", hint: "Maliki: fish, shrimp, and prawns are halal; crab and lobster are avoided here." },
+    { id: "shafii", label: "Shafi'i", hint: "Shafi'i: all seafood is halal without exception." },
+    { id: "hanbali", label: "Hanbali", hint: "Hanbali: fish, shrimp, crab, and lobster are halal." },
+];
+
+let currentMadhab = localStorage.getItem("madhab") || "hanafi";
+if (!MADHABS.some((m) => m.id === currentMadhab)) currentMadhab = "hanafi";
+
+function renderMadhabSelector() {
+    const container = document.getElementById("madhab-selector");
+    const hintEl = document.getElementById("madhab-hint");
+    container.innerHTML = MADHABS.map(
+        (m) => `
+        <button type="button" class="segment-btn ${m.id === currentMadhab ? "active" : ""}" data-madhab="${m.id}">
+            ${m.label}
+        </button>`
+    ).join("");
+
+    const active = MADHABS.find((m) => m.id === currentMadhab);
+    hintEl.textContent = active ? active.hint : "";
+
+    container.querySelectorAll("button").forEach((btn) => {
+        btn.addEventListener("click", () => {
+            currentMadhab = btn.dataset.madhab;
+            localStorage.setItem("madhab", currentMadhab);
+            renderMadhabSelector();
+        });
+    });
+}
+
+function showError(msg) {
+    const box = document.getElementById("inline-error");
+    if (!msg) {
+        box.classList.add("hidden");
+        box.textContent = "";
+        return;
+    }
+    box.textContent = msg;
+    box.classList.remove("hidden");
+}
+
+function setLoading(tabKey, loading) {
+    const btn = document.querySelector(`[data-submit="${tabKey}"]`);
+    if (!btn) return;
+    if (loading) {
+        btn.dataset.label = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = `<span class="spinner"></span><span>Analyzing…</span>`;
+    } else {
+        btn.disabled = false;
+        if (btn.dataset.label) btn.innerHTML = btn.dataset.label;
+    }
+}
+
+function statusClass(st) {
+    if (st === "halal") return "badge-halal";
+    if (st === "haram") return "badge-haram";
+    return "badge-questionable";
+}
+
+function statusLabel(st) {
+    if (st === "halal") return "Halal";
+    if (st === "haram") return "Haram";
+    return "Questionable";
+}
+
+function renderResult(data) {
+    const section = document.getElementById("result-section");
+    const esc = window.escapeHtml;
+    const overall = data.overall_status || "questionable";
+    const summary = data.summary || { halal: 0, questionable: 0, haram: 0 };
+    const ingredients = data.ingredients || [];
+
+    const verdictSubtitle =
+        overall === "halal"
+            ? "No forbidden or questionable ingredients detected for this madhab."
+            : overall === "haram"
+            ? "Contains one or more ingredients not permissible under this madhab."
+            : "Contains ingredients with an unverified source — check manufacturer certification.";
+
+    let productHtml = "";
+    if (data.product && data.product.name) {
+        productHtml = `
+            <div class="card p-5 flex items-center gap-4">
+                ${
+                    data.product.image_url
+                        ? `<img src="${esc(data.product.image_url)}" alt="${esc(data.product.name)}" class="w-16 h-16 rounded-xl object-contain border flex-shrink-0" style="border-color: var(--border); background: #fff;">`
+                        : ""
+                }
+                <div class="min-w-0 flex-1">
+                    <div class="font-bold text-base truncate">${esc(data.product.name)}</div>
+                    ${data.product.brands ? `<div class="text-xs mt-0.5" style="color: var(--ink-muted);">${esc(data.product.brands)}</div>` : ""}
+                    <div class="text-[11px] font-mono-code mt-1" style="color: var(--ink-faint);">
+                        Barcode ${esc(data.product.barcode)} · via ${esc(data.product.source || "Open Food Facts")}
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
+    let logoHtml = "";
+    if (data.has_halal_logo) {
+        logoHtml = `
+            <div class="p-4 rounded-2xl badge-halal flex items-center gap-3 text-sm">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                <div>
+                    <span class="font-bold">Halal Certification Logo Detected</span>
+                    ${data.halal_logo_name ? ` — ${esc(data.halal_logo_name)}` : ""}
+                </div>
+            </div>
+        `;
+    }
+
+    let communityHtml = "";
+    if (data.barcode) {
+        const c = data.community || { verdict: "unverified", total_votes: 0 };
+        communityHtml = `
+            <div class="card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4" id="community-box" data-barcode="${esc(data.barcode)}" data-name="${esc(data.product_name || "")}">
+                <div>
+                    <div class="text-xs font-bold uppercase tracking-wider" style="color: var(--ink-faint);">Community Verification</div>
+                    <div class="text-sm font-semibold mt-1" id="community-summary">
+                        ${
+                            c.total_votes > 0
+                                ? `${c.total_votes} vote${c.total_votes === 1 ? "" : "s"} · Consensus: ${esc(c.verdict.toUpperCase())}`
+                                : "No community votes yet for this barcode."
+                        }
+                    </div>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <button type="button" class="btn-secondary vote-btn" data-vote="confirmed_halal">Confirmed Halal</button>
+                    <button type="button" class="btn-secondary vote-btn" data-vote="found_issue">Found Issue</button>
+                    <button type="button" class="btn-secondary vote-btn" data-vote="not_sure">Not Sure</button>
+                </div>
+            </div>
+        `;
+    }
+
+    const rowsHtml = ingredients.length
+        ? ingredients
+              .map(
+                  (ing) => `
+            <div class="px-5 py-4 flex items-start justify-between gap-4">
+                <div class="min-w-0 flex-1">
+                    <div class="flex items-center flex-wrap gap-2">
+                        <span class="font-semibold text-sm capitalize">${esc(ing.original)}</span>
+                        ${
+                            ing.matched_name && ing.matched_name.toLowerCase() !== (ing.original || "").toLowerCase()
+                                ? `<span class="text-xs" style="color: var(--ink-faint);">→ ${esc(ing.matched_name)}</span>`
+                                : ""
+                        }
+                        ${ing.ai_classified ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold badge-ai">AI</span>` : ""}
+                    </div>
+                    ${ing.source ? `<p class="text-xs mt-1 leading-relaxed" style="color: var(--ink-muted);">${esc(ing.source)}</p>` : ""}
+                </div>
+                <span class="px-2.5 py-1 rounded-lg text-[11px] font-bold uppercase flex-shrink-0 ${statusClass(ing.status)}">
+                    ${esc(statusLabel(ing.status))}
+                </span>
+            </div>`
+              )
+              .join("")
+        : `<div class="px-5 py-8 text-center text-sm" style="color: var(--ink-muted);">No individual ingredients parsed.</div>`;
+
+    section.innerHTML = `
+        <div class="card p-6 sm:p-7">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b" style="border-color: var(--border);">
+                <div>
+                    <div class="flex items-center gap-2 mb-2">
+                        <span class="px-3 py-1 rounded-lg text-xs font-extrabold uppercase tracking-wider ${statusClass(overall)}">
+                            ${esc(statusLabel(overall))}
+                        </span>
+                        <span class="px-2.5 py-1 rounded-lg text-xs font-semibold uppercase" style="background-color: var(--surface-subtle); color: var(--ink-muted);">
+                            ${esc(data.madhab)}
+                        </span>
+                        ${data.ai_used ? `<span class="px-2.5 py-1 rounded-lg text-xs font-bold badge-ai">AI Assisted</span>` : ""}
+                    </div>
+                    <h2 class="text-2xl font-extrabold tracking-tight">
+                        ${esc(data.product_name || "Ingredient Analysis")}
+                    </h2>
+                    <p class="text-sm mt-1" style="color: var(--ink-muted);">${verdictSubtitle}</p>
+                </div>
+
+                <div class="flex items-center gap-2 flex-shrink-0">
+                    ${
+                        data.id
+                            ? `<a href="/result/${data.id}/" class="btn-secondary">Permalink</a>`
+                            : ""
+                    }
+                    <button type="button" id="new-check-btn" class="btn-secondary">Clear</button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-3 pt-5">
+                <div class="card-subtle p-3.5 text-center">
+                    <div class="text-xl font-extrabold" style="color: var(--halal-text);">${summary.halal || 0}</div>
+                    <div class="text-[11px] font-semibold uppercase tracking-wider mt-0.5" style="color: var(--ink-muted);">Halal</div>
+                </div>
+                <div class="card-subtle p-3.5 text-center">
+                    <div class="text-xl font-extrabold" style="color: var(--warn-text);">${summary.questionable || 0}</div>
+                    <div class="text-[11px] font-semibold uppercase tracking-wider mt-0.5" style="color: var(--ink-muted);">Questionable</div>
+                </div>
+                <div class="card-subtle p-3.5 text-center">
+                    <div class="text-xl font-extrabold" style="color: var(--haram-text);">${summary.haram || 0}</div>
+                    <div class="text-[11px] font-semibold uppercase tracking-wider mt-0.5" style="color: var(--ink-muted);">Haram</div>
+                </div>
+            </div>
+        </div>
+
+        ${logoHtml}
+        ${productHtml}
+
+        <div class="card overflow-hidden">
+            <div class="px-5 py-4 border-b flex items-center justify-between" style="border-color: var(--border);">
+                <h3 class="font-bold text-sm">Ingredient Breakdown</h3>
+                <span class="text-xs font-mono-code" style="color: var(--ink-faint);">${ingredients.length} items</span>
+            </div>
+            <div class="hairline-divide">
+                ${rowsHtml}
+            </div>
+        </div>
+
+        ${communityHtml}
+    `;
+
+    section.classList.remove("hidden");
+    section.scrollIntoView({ behavior: "smooth", block: "start" });
+
+    document.getElementById("new-check-btn").onclick = () => {
+        section.classList.add("hidden");
+        section.innerHTML = "";
+        window.scrollTo({ top: 0, behavior: "smooth" });
+    };
+
+    section.querySelectorAll(".vote-btn").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+            if (!window.TayyibAuth.isLoggedIn()) {
+                window.showToast("Sign in to submit a community vote.", "error");
+                return;
+            }
+            const box = document.getElementById("community-box");
+            const res = await window.TayyibAuth.apiFetch("/api/community/report/", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    barcode: box.dataset.barcode,
+                    product_name: box.dataset.name,
+                    vote: btn.dataset.vote,
+                    madhab: currentMadhab,
+                }),
+            });
+            const payload = await res.json();
+            if (res.ok) {
+                document.getElementById("community-summary").textContent =
+                    `${payload.total_votes} vote${payload.total_votes === 1 ? "" : "s"} · Consensus: ${payload.community_verdict.toUpperCase()}`;
+                window.showToast("Community vote recorded.", "success");
+            } else {
+                window.showToast(payload.error || "Vote failed.", "error");
+            }
+        });
+    });
+}
+
+async function runAnalysis(type) {
+    showError("");
+    setLoading(type, true);
+
+    try {
+        let endpoint = "";
+        let options = { method: "POST" };
+
+        if (type === "text") {
+            const text = document.getElementById("ingredients").value.trim();
+            if (!text) {
+                showError("Enter at least one ingredient to analyze.");
+                return;
+            }
+            endpoint = "/api/analyze/text/";
+            options.headers = { "Content-Type": "application/json" };
+            options.body = JSON.stringify({
+                ingredients: text,
+                product_name: document.getElementById("product_name").value.trim(),
+                madhab: currentMadhab,
+            });
+        } else if (type === "barcode") {
+            const code = document.getElementById("barcode").value.trim();
+            if (!code) {
+                showError("Enter a barcode number.");
+                return;
+            }
+            endpoint = "/api/analyze/barcode/";
+            options.headers = { "Content-Type": "application/json" };
+            options.body = JSON.stringify({
+                barcode: code,
+                country_code: document.getElementById("barcode_country").value.trim(),
+                madhab: currentMadhab,
+            });
+        } else if (type === "image") {
+            const file = document.getElementById("image-input").files[0];
+            if (!file) {
+                showError("Choose a label photo to upload.");
+                return;
+            }
+            endpoint = "/api/analyze/image/";
+            const fd = new FormData();
+            fd.append("image", file);
+            fd.append("madhab", currentMadhab);
+            options.body = fd;
+        }
+
+        const res = await window.TayyibAuth.apiFetch(endpoint, options);
+        const data = await res.json();
+        if (!res.ok) {
+            showError(data.error || "Analysis failed. Please try again.");
+            return;
+        }
+        renderResult(data);
+    } catch (err) {
+        showError(err.message || "Network error. Please try again.");
+    } finally {
+        setLoading(type, false);
+    }
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+    renderMadhabSelector();
+
+    // Tabs
+    document.querySelectorAll("[data-tab]").forEach((tab) => {
+        tab.addEventListener("click", () => {
+            showError("");
+            const key = tab.dataset.tab;
+            document.querySelectorAll("[data-tab]").forEach((t) => t.classList.toggle("active", t === tab));
+            document.querySelectorAll(".tab-panel").forEach((p) => {
+                p.classList.toggle("hidden", p.dataset.panel !== key);
+            });
+        });
+    });
+
+    // Samples
+    document.querySelectorAll(".sample-text-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+            document.getElementById("ingredients").value = btn.dataset.text;
+            document.getElementById("product_name").value = btn.dataset.name;
+            showError("");
+        });
+    });
+
+    document.querySelectorAll(".sample-barcode-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+            document.getElementById("barcode").value = btn.dataset.code;
+            showError("");
+        });
+    });
+
+    // Image preview & drag/drop
+    const imageInput = document.getElementById("image-input");
+    const dropzone = document.getElementById("dropzone");
+    const emptyEl = document.getElementById("dropzone-empty");
+    const previewEl = document.getElementById("dropzone-preview");
+    const previewImg = document.getElementById("preview-img");
+    const previewName = document.getElementById("preview-name");
+    const clearBtn = document.getElementById("clear-image-btn");
+
+    function setPreview(file) {
+        if (!file) {
+            emptyEl.classList.remove("hidden");
+            previewEl.classList.add("hidden");
+            clearBtn.classList.add("hidden");
+            imageInput.value = "";
+            return;
+        }
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            previewImg.src = e.target.result;
+            previewName.textContent = `${file.name} (${(file.size / 1024).toFixed(0)} KB)`;
+            emptyEl.classList.add("hidden");
+            previewEl.classList.remove("hidden");
+            clearBtn.classList.remove("hidden");
+        };
+        reader.readAsDataURL(file);
+    }
+
+    imageInput.addEventListener("change", () => setPreview(imageInput.files[0]));
+    clearBtn.addEventListener("click", () => setPreview(null));
+
+    ["dragenter", "dragover"].forEach((ev) =>
+        dropzone.addEventListener(ev, (e) => {
+            e.preventDefault();
+            dropzone.style.borderColor = "var(--accent)";
+        })
+    );
+    ["dragleave", "drop"].forEach((ev) =>
+        dropzone.addEventListener(ev, (e) => {
+            e.preventDefault();
+            dropzone.style.borderColor = "var(--border-strong)";
+        })
+    );
+    dropzone.addEventListener("drop", (e) => {
+        const file = e.dataTransfer.files[0];
+        if (file) {
+            const dt = new DataTransfer();
+            dt.items.add(file);
+            imageInput.files = dt.files;
+            setPreview(file);
+        }
+    });
+
+    // Forms
+    document.getElementById("text-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        runAnalysis("text");
+    });
+    document.getElementById("barcode-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        runAnalysis("barcode");
+    });
+    document.getElementById("image-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        runAnalysis("image");
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Create Account — Tayyib.io{% endblock %}
+
+{% block content %}
+<div class="max-w-md mx-auto pt-2">
+    <div class="text-center mb-7">
+        <img
+            src="{% static 'img/icon.png' %}"
+            alt="Tayyib"
+            class="w-12 h-12 rounded-2xl mx-auto mb-4 border"
+            style="border-color: var(--border);"
+        />
+        <h1 class="text-2xl font-extrabold tracking-tight">Create your account</h1>
+        <p class="text-sm mt-1" style="color: var(--ink-muted);">Save your school of thought and contribute to product ratings.</p>
+    </div>
+
+    <div class="card p-6 sm:p-7">
+        <div id="error" class="hidden mb-4 px-4 py-3 rounded-xl text-sm font-medium badge-haram"></div>
+
+        <form id="register-form" class="space-y-4">
+            <div class="grid sm:grid-cols-2 gap-3.5">
+                <div>
+                    <label for="username" class="field-label">Username</label>
+                    <input id="username" type="text" class="input-field" placeholder="username" required />
+                </div>
+                <div>
+                    <label for="email" class="field-label">Email</label>
+                    <input id="email" type="email" class="input-field" placeholder="you@example.com" required />
+                </div>
+            </div>
+
+            <div>
+                <label for="password" class="field-label">Password</label>
+                <input id="password" type="password" class="input-field" placeholder="Minimum 8 characters" minlength="8" required />
+            </div>
+
+            <div>
+                <span class="field-label">School of Thought</span>
+                <div class="segment-group w-full justify-between" id="reg-madhab">
+                    <button type="button" class="segment-btn flex-1 active" data-madhab="hanafi">Hanafi</button>
+                    <button type="button" class="segment-btn flex-1" data-madhab="maliki">Maliki</button>
+                    <button type="button" class="segment-btn flex-1" data-madhab="shafii">Shafi'i</button>
+                    <button type="button" class="segment-btn flex-1" data-madhab="hanbali">Hanbali</button>
+                </div>
+            </div>
+
+            <button type="submit" id="register-btn" class="btn-primary w-full mt-2">Create Account</button>
+        </form>
+
+        <p class="text-center mt-6 text-xs" style="color: var(--ink-muted);">
+            Already have an account?
+            <a href="/login/" class="font-bold underline" style="color: var(--ink);">Sign in</a>
+        </p>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let regMadhab = "hanafi";
+
+document.querySelectorAll("#reg-madhab button").forEach((btn) => {
+    btn.addEventListener("click", () => {
+        regMadhab = btn.dataset.madhab;
+        document.querySelectorAll("#reg-madhab button").forEach((b) => b.classList.toggle("active", b === btn));
+    });
+});
+
+document.getElementById("register-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const errorEl = document.getElementById("error");
+    const btn = document.getElementById("register-btn");
+    errorEl.classList.add("hidden");
+    btn.disabled = true;
+
+    try {
+        await window.TayyibAuth.register({
+            username: document.getElementById("username").value.trim(),
+            email: document.getElementById("email").value.trim(),
+            password: document.getElementById("password").value,
+            madhab: regMadhab,
+        });
+        window.location.href = "/";
+    } catch (err) {
+        errorEl.textContent = err.message || "Registration failed.";
+        errorEl.classList.remove("hidden");
+    } finally {
+        btn.disabled = false;
+    }
+});
+</script>
+{% endblock %}

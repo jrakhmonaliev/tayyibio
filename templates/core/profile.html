@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+{% block title %}Profile — Tayyib.io{% endblock %}
+
+{% block content %}
+<div class="max-w-lg mx-auto space-y-6">
+    <div class="card p-6 flex items-center gap-4">
+        <div
+            id="avatar"
+            class="w-14 h-14 rounded-2xl flex items-center justify-center text-2xl font-extrabold flex-shrink-0"
+            style="background-color: var(--accent-soft); color: var(--accent);"
+        >?</div>
+        <div class="min-w-0 flex-1">
+            <h1 id="username" class="text-xl font-extrabold truncate">Loading…</h1>
+            <p id="email" class="text-sm truncate" style="color: var(--ink-muted);"></p>
+        </div>
+    </div>
+
+    <div class="card p-6">
+        <h2 class="text-base font-bold mb-5">Dietary Preferences</h2>
+
+        <form id="profile-form" class="space-y-5">
+            <div>
+                <span class="field-label">Default Madhab</span>
+                <div class="segment-group" id="madhab-picker"></div>
+            </div>
+
+            <div>
+                <label for="country" class="field-label">Country Code (Optional, ISO-2)</label>
+                <input
+                    id="country"
+                    type="text"
+                    maxlength="2"
+                    class="input-field uppercase font-mono-code"
+                    placeholder="e.g. US, GB, MY, UZ"
+                />
+                <p class="text-xs mt-1.5" style="color: var(--ink-faint);">
+                    Used to check country-specific formulations on Open Food Facts.
+                </p>
+            </div>
+
+            <button type="submit" id="save-btn" class="btn-primary w-full">Save Preferences</button>
+        </form>
+    </div>
+
+    <div class="card p-6 grid grid-cols-2 gap-4">
+        <div class="card-subtle p-4">
+            <div class="text-xs font-semibold uppercase tracking-wider" style="color: var(--ink-faint);">Total Checks</div>
+            <div id="total-scans" class="text-2xl font-extrabold mt-1">0</div>
+        </div>
+        <div class="card-subtle p-4">
+            <div class="text-xs font-semibold uppercase tracking-wider" style="color: var(--ink-faint);">Member Since</div>
+            <div id="joined" class="text-sm font-bold mt-2">—</div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const MADHABS = [
+    { id: "hanafi", label: "Hanafi" },
+    { id: "maliki", label: "Maliki" },
+    { id: "shafii", label: "Shafi'i" },
+    { id: "hanbali", label: "Hanbali" },
+];
+let selectedMadhab = "hanafi";
+
+function renderMadhabPicker() {
+    const picker = document.getElementById("madhab-picker");
+    picker.innerHTML = MADHABS.map(
+        (m) => `
+        <button type="button" class="segment-btn ${selectedMadhab === m.id ? "active" : ""}" data-madhab="${m.id}">
+            ${m.label}
+        </button>`
+    ).join("");
+
+    picker.querySelectorAll("button").forEach((btn) => {
+        btn.addEventListener("click", () => {
+            selectedMadhab = btn.dataset.madhab;
+            renderMadhabPicker();
+        });
+    });
+}
+
+async function loadProfile() {
+    if (!window.TayyibAuth.isLoggedIn()) {
+        window.location.href = "/login/";
+        return;
+    }
+
+    try {
+        const profile = await window.TayyibAuth.getProfile();
+        document.getElementById("avatar").textContent = (profile.username || "U")[0].toUpperCase();
+        document.getElementById("username").textContent = profile.username;
+        document.getElementById("email").textContent = profile.email;
+        document.getElementById("country").value = profile.country || "";
+        document.getElementById("total-scans").textContent = profile.total_scans ?? 0;
+
+        if (profile.joined) {
+            const dt = new Date(profile.joined);
+            document.getElementById("joined").textContent = dt.toLocaleDateString(undefined, {
+                year: "numeric",
+                month: "short",
+                day: "numeric",
+            });
+        }
+
+        selectedMadhab = profile.madhab || "hanafi";
+        renderMadhabPicker();
+    } catch {
+        window.TayyibAuth.clearTokens();
+        window.location.href = "/login/";
+    }
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+    loadProfile();
+
+    document.getElementById("profile-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById("save-btn");
+        btn.disabled = true;
+        try {
+            const country = document.getElementById("country").value.trim().toUpperCase();
+            await window.TayyibAuth.updateProfile(selectedMadhab, country);
+            window.showToast("Preferences saved.", "success");
+        } catch (err) {
+            window.showToast(err.message || "Could not save preferences.", "error");
+        } finally {
+            btn.disabled = false;
+        }
+    });
+});
+</script>
+{% endblock %}

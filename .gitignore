@@ -1,0 +1,17 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+db.sqlite3
+staticfiles/
+media/
+*.egg-info/
+.DS_Store
+.idea/
+.vscode/
+
+infra/.terraform/
+infra/*.tfstate
+infra/*.tfstate.*
+infra/*.tfvars
+infra/.terraform.lock.hcl

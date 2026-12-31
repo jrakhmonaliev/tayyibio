@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% block title %}Ingredient & E-Code Database — Tayyib.io{% endblock %}
+
+{% block content %}
+<section class="max-w-4xl mx-auto">
+    <div class="mb-8">
+        <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight">Ingredient &amp; E-Code Reference</h1>
+        <p class="text-sm sm:text-base mt-2" style="color: var(--ink-muted);">
+            Search {{ ingredient_count }} pre-indexed food additives, E-numbers, and animal derivatives with rulings and sources.
+        </p>
+    </div>
+
+    <div class="card p-4 sm:p-5 mb-6 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+        <div class="flex-1">
+            <input
+                id="search-input"
+                type="search"
+                class="input-field"
+                placeholder="Search by name, alias, or E-code (e.g. E471, gelatin, carmine, shrimp)..."
+            />
+        </div>
+        <div class="segment-group self-start sm:self-auto" id="status-filters">
+            <button type="button" class="segment-btn active" data-status="all">All</button>
+            <button type="button" class="segment-btn" data-status="halal">Halal</button>
+            <button type="button" class="segment-btn" data-status="questionable">Questionable</button>
+            <button type="button" class="segment-btn" data-status="haram">Haram</button>
+            <button type="button" class="segment-btn" data-status="madhab">Madhab</button>
+        </div>
+    </div>
+
+    <div class="flex items-center justify-between mb-3 px-1 text-xs" style="color: var(--ink-muted);">
+        <span id="result-count">Loading ingredients…</span>
+    </div>
+
+    <div id="ingredients-list" class="card overflow-hidden hairline-divide"></div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let currentStatus = "all";
+let searchTimer = null;
+
+function badgeFor(status) {
+    if (status === "halal") return ["badge-halal", "Halal"];
+    if (status === "haram") return ["badge-haram", "Haram"];
+    if (status.endsWith("_haram")) {
+        const label = status.replace("_haram", "");
+        return ["badge-haram", `Haram (${label.charAt(0).toUpperCase() + label.slice(1)})`];
+    }
+    return ["badge-questionable", "Questionable"];
+}
+
+async function fetchIngredients() {
+    const q = document.getElementById("search-input").value.trim();
+    const params = new URLSearchParams();
+    if (q) params.set("q", q);
+    if (currentStatus !== "all") params.set("status", currentStatus);
+
+    const listEl = document.getElementById("ingredients-list");
+    const countEl = document.getElementById("result-count");
+
+    try {
+        const res = await fetch(`/api/ingredients/?${params.toString()}`);
+        const data = await res.json();
+        const items = data.results || [];
+        const esc = window.escapeHtml;
+
+        countEl.textContent = `Showing ${items.length} ingredient${items.length === 1 ? "" : "s"}`;
+
+        if (!items.length) {
+            listEl.innerHTML = `<div class="p-10 text-center text-sm" style="color: var(--ink-muted);">No matching ingredients found. Try pasting it into the <a href="/" class="underline font-semibold" style="color: var(--accent);">AI Checker</a>.</div>`;
+            return;
+        }
+
+        listEl.innerHTML = items
+            .map((item) => {
+                const [cls, label] = badgeFor(item.status);
+                const aliases = (item.aliases || []).slice(0, 6);
+                return `
+                <div class="p-5 flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                    <div class="min-w-0 flex-1">
+                        <div class="flex items-center flex-wrap gap-2">
+                            <span class="font-bold text-sm capitalize">${esc(item.name)}</span>
+                            ${aliases
+                                .map(
+                                    (a) =>
+                                        `<span class="font-mono-code text-[11px] px-2 py-0.5 rounded-md" style="background-color: var(--surface-subtle); color: var(--ink-muted);">${esc(a)}</span>`
+                                )
+                                .join("")}
+                        </div>
+                        ${item.source ? `<p class="text-xs mt-1.5 leading-relaxed" style="color: var(--ink-muted);">${esc(item.source)}</p>` : ""}
+                    </div>
+                    <span class="px-2.5 py-1 rounded-lg text-[11px] font-bold uppercase flex-shrink-0 self-start ${cls}">
+                        ${esc(label)}
+                    </span>
+                </div>`;
+            })
+            .join("");
+    } catch {
+        countEl.textContent = "Failed to load ingredients.";
+    }
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+    fetchIngredients();
+
+    document.getElementById("search-input").addEventListener("input", () => {
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(fetchIngredients, 180);
+    });
+
+    document.querySelectorAll("#status-filters button").forEach((btn) => {
+        btn.addEventListener("click", () => {
+            currentStatus = btn.dataset.status;
+            document.querySelectorAll("#status-filters button").forEach((b) => b.classList.toggle("active", b === btn));
+            fetchIngredients();
+        });
+    });
+});
+</script>
+{% endblock %}

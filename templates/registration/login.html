@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Sign in — Tayyib.io{% endblock %}
+
+{% block content %}
+<div class="max-w-md mx-auto pt-4">
+    <div class="text-center mb-7">
+        <img
+            src="{% static 'img/icon.png' %}"
+            alt="Tayyib"
+            class="w-12 h-12 rounded-2xl mx-auto mb-4 border"
+            style="border-color: var(--border);"
+        />
+        <h1 class="text-2xl font-extrabold tracking-tight">Welcome back</h1>
+        <p class="text-sm mt-1" style="color: var(--ink-muted);">Sign in to sync your madhab and vote on products.</p>
+    </div>
+
+    <div class="card p-6 sm:p-7">
+        <div id="error" class="hidden mb-4 px-4 py-3 rounded-xl text-sm font-medium badge-haram"></div>
+
+        <form id="login-form" class="space-y-4">
+            <div>
+                <label for="username" class="field-label">Username</label>
+                <input id="username" type="text" class="input-field" placeholder="yourusername" required />
+            </div>
+
+            <div>
+                <label for="password" class="field-label">Password</label>
+                <input id="password" type="password" class="input-field" placeholder="••••••••" required />
+            </div>
+
+            <button type="submit" id="login-btn" class="btn-primary w-full mt-2">Sign in</button>
+        </form>
+
+        <p class="text-center mt-6 text-xs" style="color: var(--ink-muted);">
+            Don't have an account?
+            <a href="/register/" class="font-bold underline" style="color: var(--ink);">Create one</a>
+        </p>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.getElementById("login-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const errorEl = document.getElementById("error");
+    const btn = document.getElementById("login-btn");
+    errorEl.classList.add("hidden");
+    btn.disabled = true;
+
+    try {
+        await window.TayyibAuth.login(
+            document.getElementById("username").value.trim(),
+            document.getElementById("password").value
+        );
+        window.location.href = "/";
+    } catch (err) {
+        errorEl.textContent = err.message || "Invalid credentials.";
+        errorEl.classList.remove("hidden");
+    } finally {
+        btn.disabled = false;
+    }
+});
+</script>
+{% endblock %}
