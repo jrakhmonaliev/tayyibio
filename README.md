@@ -2,6 +2,8 @@
 
 **Halal ingredient analyzer & REST API with madhab-specific rulings.**
 
+**Live Demo:** http://9.205.254.38 · **API Docs:** http://9.205.254.38/api/docs/
+
 Paste an ingredient list, look up a product barcode, or upload a label photo to get a per-ingredient breakdown tailored to **Hanafi**, **Maliki**, **Shafi'i**, or **Hanbali** jurisprudence.
 
 ![Tayyib.io Home](screenshots/home-dark.png)
